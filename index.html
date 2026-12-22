@@ -1,0 +1,1010 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Tidsrapport Ekonomi — Handelsbolag</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-title">Tidsrapport Ekonomi</div>
+        <div class="brand-sub" id="sidebar-company-name">Handelsbolag · BAS &amp; GnuCash</div>
+        <select id="sidebar-form-select" aria-label="Välj företagsform" style="margin-top:8px; width:100%; padding:5px 8px; font-size:12px; background:#1e293b; color:#e2e8f0; border-color:#334155;">
+          <option value="HB">Handelsbolag (HB)</option>
+          <option value="EF">Enskild firma (EF)</option>
+          <option value="AB">Aktiebolag (AB)</option>
+        </select>
+        <select id="sidebar-industry-select" aria-label="Välj bransch" style="margin-top:6px; width:100%; padding:5px 8px; font-size:12px; background:#1e293b; color:#e2e8f0; border-color:#334155;">
+          <option value="transport">🚛 Åkeri &amp; Transport</option>
+          <option value="bygg">🔨 Bygg &amp; Hantverk</option>
+          <option value="konsult">💻 Konsult &amp; IT</option>
+          <option value="handel">🛍️ Handel &amp; E-handel</option>
+          <option value="restaurang">🍽️ Restaurang &amp; Café</option>
+          <option value="allman">🏢 Allmän verksamhet</option>
+        </select>
+        <label style="display:flex; align-items:center; gap:7px; margin-top:8px; font-size:12px; color:#cbd5e1; cursor:pointer; user-select:none;">
+          <input type="checkbox" id="sidebar-has-employees" checked style="margin:0; accent-color:#3b82f6;">
+          <span>Har anställd personal</span>
+        </label>
+      </div>
+
+      <nav class="nav-list" aria-label="Huvudmeny">
+        <button class="nav-btn active" data-view="dashboard">📊 Översikt</button>
+        <button class="nav-btn" data-view="employees" id="nav-employees">👷 Anställda &amp; Schema</button>
+        <button class="nav-btn" data-view="import">📥 Tidsrapport-import</button>
+        <button class="nav-btn" data-view="customers" id="nav-customers">👥 Kunder &amp; prislistor</button>
+        <button class="nav-btn" data-view="invoices">🧾 Fakturering &amp; PDF</button>
+        <button class="nav-btn" data-view="bookkeeping">📒 Bokföring &amp; GnuCash</button>
+        <button class="nav-btn" data-view="vat">🏛️ Momsrapport</button>
+        <button class="nav-btn" data-view="annual">📅 Årssammanställning</button>
+        <button class="nav-btn" data-view="hb" id="nav-company-tax">🤝 Bolag, Skatt &amp; Lön</button>
+        <button class="nav-btn" data-view="settings">⚙️ Inställningar &amp; Backup</button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div id="sidebar-company-folder-status" style="font-size:11px; color:#94a3b8; margin-bottom:6px; word-break:break-word;">📁 Ingen företagsmapp kopplad</div>
+        <button class="btn btn-secondary btn-sm" id="btn-sidebar-link-company-folder" style="width:100%; margin-bottom:8px; background:#1e293b; color:#e2e8f0; border-color:#334155;">
+          📁 Koppla företagsmapp
+        </button>
+        <div id="sidebar-stats">0 fakturor · 0 verifikationer</div>
+        <button class="btn btn-secondary btn-sm" id="btn-load-sample" style="background:#1e293b; color:#e2e8f0; border-color:#334155;">
+          ✨ Ladda HB-exempeldata
+        </button>
+        <button class="btn btn-danger btn-sm" id="btn-reset-all-sidebar" title="Raderar all sparad data i webbläsaren och börjar om från tomt program" style="width:100%; margin-top:6px;">
+          🗑️ Rensa allt &amp; börja om
+        </button>
+      </div>
+    </aside>
+
+    <main class="main">
+      <!-- 1. ÖVERSIKT -->
+      <section id="view-dashboard" class="view active">
+        <div class="page-header">
+          <div>
+            <h1>Ekonomiöversikt</h1>
+            <p id="dashboard-subtitle">Samlad bild för ditt handelsbolag — fakturering, kostnader, moms och kassaflöde.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" data-goto="import">📥 Importera från Tidsrapport</button>
+            <button class="btn btn-primary" data-goto="invoices">+ Ny faktura</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid" id="dashboard-kpis"></div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Intäkter &amp; kostnader per månad</h2>
+              <span id="chart-year-label" style="font-size:12px; color:var(--text-muted);"></span>
+            </div>
+            <div id="dashboard-chart"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title">Att åtgärda</h2>
+            </div>
+            <div id="dashboard-todos"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 1b. ANSTÄLLDA, MAPPAR & INTERAKTIV KALENDER -->
+      <section id="view-employees" class="view">
+        <div class="page-header">
+          <div>
+            <h1>Anställda, Mappar &amp; Körkalender</h1>
+            <p>Varje anställd får en egen mapp för sina tidrapporter och en interaktiv kalender där du ser körda pass, vilodagar och lägger in nya pass.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="btn-link-local-dir" title="Kopplar en gemensam företagsmapp med undermappar (Chrome/Chromium/Edge/Brave)">📁 Koppla företagsmapp</button>
+            <button class="btn btn-primary" id="btn-open-new-employee">+ Lägg till anställd</button>
+          </div>
+        </div>
+
+        <div id="local-dir-status" class="notice notice-info" style="display:none;"></div>
+        <div class="local-dir-hint">💡 <strong>Google Drive:</strong> mappväljaren visar datorns filhanterare och öppnar samma mapp som förra gången. Är Google Drive monterad på datorn (t.ex. via <code>gnome-online-accounts</code> + <code>gvfs-google</code> eller <code>rclone mount</code>) dyker den upp i filhanterarens sidopanel – välj din Drive-mapp en gång, sedan öppnas väljaren direkt där.</div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Personalmappar</h2>
+            <span id="emp-count-label" style="font-size:12.5px; color:var(--text-muted);"></span>
+          </div>
+          <div id="emp-folders-wrap" class="emp-folder-grid"></div>
+        </div>
+
+        <div class="card" id="emp-selected-folder-card" style="display:none;">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" id="emp-folder-title">📁 Mapp</h2>
+              <div id="emp-folder-meta" style="font-size:12.5px; color:var(--text-muted);"></div>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" id="btn-emp-import-report">📥 Hämta tidrapport (.json)</button>
+              <input type="file" id="emp-report-file-input" accept=".json,application/json" style="display:none;">
+              <button class="btn btn-secondary btn-sm" id="btn-emp-sync-local" style="display:none;">🔄 Läs mappen på datorn</button>
+              <button class="btn btn-secondary btn-sm" id="btn-emp-pick-folder" title="Öppnar systemets filhanterare så att du kan välja den anställdas mapp (eller mappen ovanför, t.ex. Personal) och läsa in tidrapporter (.json) därifrån. Fungerar i alla webbläsare, men kan bara läsa – inte skriva – filer.">📂 Läs mapp via filhanteraren</button>
+              <input type="file" id="emp-folder-input" webkitdirectory multiple style="display:none;">
+              <button class="btn btn-secondary btn-sm" id="btn-emp-export-ics">📅 Exportera schema (.ics)</button>
+              <button class="btn btn-success btn-sm" id="btn-emp-to-payroll">💰 Förbered lönespec</button>
+              <button class="btn btn-secondary btn-sm" id="btn-emp-edit">✏️ Redigera</button>
+              <button class="btn btn-danger btn-sm" id="btn-emp-delete">Ta bort</button>
+            </div>
+          </div>
+          <div id="emp-folder-files" style="font-size:13px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="ek-cal-header">
+            <div style="display:flex; align-items:center; gap:8px;">
+              <button class="btn btn-secondary btn-sm" id="btn-cal-prev">◀ Föregående</button>
+              <strong id="emp-cal-title" style="font-size:16px; min-width:120px; text-align:center;">Dec 2026</strong>
+              <button class="btn btn-secondary btn-sm" id="btn-cal-next">Nästa ▶</button>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <label for="emp-cal-filter" style="font-size:12.5px; color:var(--text-muted); font-weight:600;">Visa:</label>
+              <select id="emp-cal-filter"></select>
+            </div>
+          </div>
+          <p style="margin:0 0 10px; font-size:12.5px; color:var(--text-muted);">
+            <strong>Klicka direkt på ett pass</strong> (t.ex. <em>06:00–15:00</em>) i kalendern för att ändra tider, rast, datum eller ta bort passet. Klicka på en tom dag för att lägga in ett nytt pass. Vilodagar (6-dygnsregeln) markeras automatiskt i rött när en enskild anställd är vald.
+          </p>
+          <div class="ek-cal-grid" id="emp-calendar-grid"></div>
+          <div class="ek-cal-legend">
+            <span>🟦 Kört pass (från tidrapport)</span>
+            <span>🟪 Planerat/inlagt pass</span>
+            <span>🟥 Måste vila (6-dygnsregeln)</span>
+            <span>🟧 Vila pågår (del av dag)</span>
+            <span>⬜ Ledig / Sjuk / Semester</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- 2. TIDSRAPPORT-IMPORT -->
+      <section id="view-import" class="view">
+        <div class="page-header">
+          <div>
+            <h1>Import från Tidsrapport-appen</h1>
+            <p>Läs in JSON-backup från Android, iPhone eller PWA (kunder, pass med OB, utlägg &amp; milersättning).</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="btn-sample-import">✨ Fyll med exempelpass</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div id="import-dropzone" class="dropzone">
+            <strong style="font-size:15px;">Släpp Tidsrapport-backup (.json) här eller klicka för att välja fil</strong>
+            <p style="margin:6px 0 0; color:var(--text-muted); font-size:13px;">
+              Samma backupfil som skapas under Kunder → Spara backup i Tidsrapport-appen.
+            </p>
+            <input type="file" id="import-file-input" accept=".json,application/json" style="display:none;">
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Importerade pass (ofakturerade &amp; fakturerade) – inkl. företagets OB</h2>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <select id="import-customer-filter"></select>
+              <button class="btn btn-primary btn-sm" id="btn-invoice-from-import">🧾 Skapa faktura av markerade</button>
+            </div>
+          </div>
+          <div class="table-wrap" id="imported-entries-wrap"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Importerade utlägg &amp; milersättning</h2>
+            <button class="btn btn-success btn-sm" id="btn-book-all-expenses">📒 Bokför obefintliga i bokföringen</button>
+          </div>
+          <div class="table-wrap" id="imported-expenses-wrap"></div>
+        </div>
+      </section>
+
+      <!-- 2b. KUNDER & PRISLISTOR -->
+      <section id="view-customers" class="view">
+        <div class="page-header">
+          <div>
+            <h1>Kunder &amp; prislistor</h1>
+            <p>Kundregistret med timpris, OB- och övertidspriser. Kunder följer med automatiskt från Tidsrapport-importen och kan läggas upp eller ändras här – och skickas till de anställdas app.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-primary" id="btn-new-customer">+ Ny kund</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Kunder</h2>
+            <span id="customer-count-label" style="font-size:12.5px; color:var(--text-muted);"></span>
+          </div>
+          <div id="customer-list" class="customer-grid"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Kundlista till anställda</h2>
+            <span id="customer-export-info" style="font-size:12.5px; color:var(--text-muted);"></span>
+          </div>
+          <p style="font-size:13px; color:var(--text-muted); margin:0 0 12px; line-height:1.5;">
+            Skapar filen <strong>personalinstallningar_&lt;företag&gt;.json</strong> med företagets uppgifter och kundlistan inklusive OB- och övertidspriser.
+            Den anställda läser in filen i personalappen <strong>Tidsrapport – Anställd</strong> under
+            <strong>Inställningar → 📥 Läs in personalinställningar från arbetsgivaren</strong>. Inga pass, utlägg eller löneuppgifter följer med.
+          </p>
+          <button type="button" class="btn btn-secondary" id="btn-export-employer-settings">👷 Exportera personalinställningar till personalappen</button>
+        </div>
+      </section>
+
+      <!-- 3. FAKTURERING & PDF -->
+      <section id="view-invoices" class="view">
+        <div class="page-header">
+          <div>
+            <h1>Fakturering &amp; PDF</h1>
+            <p>Skapa kundfakturor med löpande fakturanummer, OCR (Luhn), moms och utskriftsbar A4-PDF.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-primary" id="btn-open-new-invoice">+ Skapa faktura</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="table-wrap" id="invoices-table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- 4. BOKFÖRING, GNUCASH & SIE4 -->
+      <section id="view-bookkeeping" class="view">
+        <div class="page-header">
+          <div>
+            <h1>Bokföring, GnuCash &amp; SIE4</h1>
+            <p id="bookkeeping-subtitle">Dubbel bokföring med svensk BAS-kontoplan för handelsbolag. Exportera direkt till GnuCash eller SIE4.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-primary" id="btn-open-new-voucher">+ Ny verifikation</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">🗂️ Dynamisk BAS-kontoplan (anpassad efter företagsform &amp; bransch)</h2>
+              <div id="bas-profile-summary" style="font-size:12.5px; color:var(--text-muted); margin-top:2px;"></div>
+            </div>
+            <button class="btn btn-secondary btn-sm" id="btn-toggle-bas-preview">👁️ Visa / dölj kontolista</button>
+          </div>
+          <div class="export-grid">
+            <div class="export-box">
+              <div>
+                <h4>🦆 GnuCash — Kontoplan (.csv)</h4>
+                <p>Skräddarsydd BAS-trädstruktur för GnuCash: <em>Arkiv → Importera → Konton från CSV</em>. Dina företagsuppgifter (namn, org.nr, momsreg.nr, adress, bankgiro, Swish m.m.) följer med i kontonas anteckningar.</p>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btn-export-gnucash-accounts">Ladda ner för GnuCash</button>
+            </div>
+            <div class="export-box">
+              <div>
+                <h4>🇸🇪 Fortnox / Visma / Bokio — SIE4 kontoplan (.se)</h4>
+                <p>Ren BAS 2024-kontoplan i SIE4-format som importeras direkt i svenska bokföringsprogram.</p>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btn-export-sie4-accounts">Ladda ner SIE4 kontoplan</button>
+            </div>
+            <div class="export-box">
+              <div>
+                <h4>📊 Excel / Generell BAS (.csv)</h4>
+                <p>Semikolon-separerad kontoplan (UTF-8) med kontonummer, namn, typ och GnuCash-sökväg.</p>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="btn-export-bas-csv">Ladda ner BAS CSV</button>
+            </div>
+          </div>
+          <div id="bas-preview-wrap" class="table-wrap" style="display:none; margin-top:14px; max-height:340px; overflow-y:auto; border:1px solid var(--border); border-radius:8px;"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Exportera verifikationer till GnuCash &amp; bokföringsprogram</h2>
+          </div>
+          <div class="notice notice-info" style="display:flex; gap:10px; align-items:center; flex-wrap:wrap; justify-content:space-between; margin-bottom:10px;">
+            <label for="gnucash-only-new" style="display:flex; gap:8px; align-items:center; margin:0; font-weight:600; font-size:13px; cursor:pointer;">
+              <input type="checkbox" id="gnucash-only-new" checked>
+              Exportera bara nya verifikationer (förhindrar dubbletter i GnuCash)
+            </label>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-reset-gnucash-export">Nollställ exporteringshistorik</button>
+          </div>
+          <div id="gnucash-export-status" class="notice" style="margin-bottom:12px; font-size:12.5px; background:var(--surface-muted); border:1px solid var(--border); border-radius:8px; padding:9px 12px;"></div>
+          <div class="export-grid">
+            <div class="export-box">
+              <div>
+                <h4>🦆 GnuCash — Multi-Split CSV</h4>
+                <p>Rekommenderas för GnuCash 4/5: <em>Arkiv → Importera → Transaktioner från CSV</em> (kryssa i Multi-split). Företagsuppgifterna från Inställningar läggs som anteckning på varje transaktion. Med kryssrutan ovan följer bara verifikationer som inte redan exporterats – importera filen igen nästa gång du bokfört nya verifikationer, utan dubbletter.</p>
+              </div>
+              <button class="btn btn-primary btn-sm" id="btn-export-gnucash-csv">Ladda ner GnuCash CSV</button>
+            </div>
+            <div class="export-box">
+              <div>
+                <h4>🦆 GnuCash — QIF-fil</h4>
+                <p>Alternativt direktformat: <em>Arkiv → Importera → Importera QIF</em> med automatiska BAS-delningar. Företagsuppgifterna läggs som kontobeskrivning på 1930 Företagskonto.</p>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="btn-export-gnucash-qif">Ladda ner GnuCash QIF</button>
+            </div>
+            <div class="export-box">
+              <div>
+                <h4>🇸🇪 Komplett SIE4 (.se) med verifikationer</h4>
+                <p>Innehåller både din anpassade BAS-kontoplan och alla bokförda verifikationer.</p>
+              </div>
+              <button class="btn btn-secondary btn-sm" id="btn-export-sie4">Ladda ner SIE4 (.se)</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Verifikationslista (Huvudbok)</h2>
+            <span id="voucher-balance-summary" style="font-size:12.5px; color:var(--text-muted);"></span>
+          </div>
+          <div class="table-wrap" id="vouchers-table-wrap"></div>
+        </div>
+      </section>
+
+      <!-- 5. MOMSRAPPORT -->
+      <section id="view-vat" class="view">
+        <div class="page-header">
+          <div>
+            <h1>Momsrapport (Skatteverket)</h1>
+            <p>Beräknad direkt från bokförda verifikationer (konton 2611, 2621, 2631, 2641 och 3041–3044).</p>
+          </div>
+          <div class="header-actions">
+            <select id="vat-period-select">
+              <option value="all">Hela året</option>
+              <option value="Q1">Kvartal 1 (Jan–Mar)</option>
+              <option value="Q2">Kvartal 2 (Apr–Jun)</option>
+              <option value="Q3">Kvartal 3 (Jul–Sep)</option>
+              <option value="Q4">Kvartal 4 (Okt–Dec)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="card" id="vat-report-wrap"></div>
+      </section>
+
+      <!-- 5b. ÅRSSAMMANSTÄLLNING -->
+      <section id="view-annual" class="view">
+        <div class="page-header">
+          <div>
+            <h1>Årssammanställning</h1>
+            <p id="annual-subtitle">Resultaträkning, balansräkning, moms och skatt för valt räkenskapsår — färdig att skriva ut eller spara som PDF.</p>
+          </div>
+          <div class="header-actions">
+            <select id="annual-year-select" aria-label="Välj räkenskapsår"></select>
+            <button class="btn btn-primary" id="btn-print-annual">🖨️ Skriv ut / PDF</button>
+          </div>
+        </div>
+
+        <div id="annual-report-wrap"></div>
+      </section>
+
+      <!-- 6. BOLAGSFORM: DELÄGARE / SKATT / UTTAG & LÖN -->
+      <section id="view-hb" class="view">
+        <div class="page-header">
+          <div>
+            <h1 id="hb-view-title">Handelsbolag — Delägare, Egenavgifter &amp; Lön</h1>
+            <p id="hb-view-subtitle">Resultatfördelning, egna uttag (konto 2013/2023), schablonavdrag &amp; egenavgifter, samt lönespec för anställd.</p>
+          </div>
+        </div>
+
+        <div class="notice notice-info" id="hb-form-notice">
+          <strong>Handelsbolag-kom ihåg:</strong> Delägare tar inte vanlig lön utan gör <strong>egna uttag</strong> (bokförs mot konto 2013 / 2023).
+          Skatt och <strong>egenavgifter (28,97% efter 25% schablonavdrag)</strong> betalas på delägarens andel av bolagets överskott.
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header">
+              <h2 class="card-title" id="hb-partners-card-title">Delägare &amp; resultatfördelning</h2>
+            </div>
+            <div id="hb-partners-wrap"></div>
+          </div>
+
+          <div class="card" id="hb-withdrawal-card">
+            <div class="card-header">
+              <h2 class="card-title" id="hb-withdrawal-title">Registrera eget uttag / insättning</h2>
+            </div>
+            <form id="hb-withdrawal-form" class="form-grid">
+              <div class="form-group">
+                <label for="hb-w-partner" id="hb-w-partner-label">Delägare / Ägare</label>
+                <select id="hb-w-partner"></select>
+              </div>
+              <div class="form-group">
+                <label for="hb-w-type">Typ av transaktion</label>
+                <select id="hb-w-type">
+                  <option value="withdrawal">Eget uttag (Debet 2013/2023 · Kredit Bank)</option>
+                  <option value="tax_withdrawal">Egen F-skatt / skattekonto (Debet 2012/2022 · Kredit Bank)</option>
+                  <option value="deposit">Egen insättning (Debet Bank · Kredit 2018/2028)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="hb-w-cash">Betalkonto</label>
+                <select id="hb-w-cash">
+                  <option value="1930">1930 Företagskonto (Bank)</option>
+                  <option value="1910">1910 Kassa (Kontant)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="hb-w-date">Datum</label>
+                <input type="date" id="hb-w-date" required>
+              </div>
+              <div class="form-group">
+                <label for="hb-w-amount">Belopp (kr)</label>
+                <input type="number" id="hb-w-amount" min="1" step="1" placeholder="15000" required>
+              </div>
+              <div class="form-group">
+                <label for="hb-w-note">Anteckning</label>
+                <input type="text" id="hb-w-note" placeholder="t.ex. Månadsuttag december">
+              </div>
+              <div class="form-group" style="grid-column: 1 / -1;" id="hb-w-preview"></div>
+              <div style="grid-column: 1 / -1;">
+                <button type="submit" class="btn btn-primary">Bokför eget uttag / insättning</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div class="card" id="hb-withdrawals-history-card">
+          <div class="card-header">
+            <h2 class="card-title" id="hb-withdrawals-history-title">Bokförda egna uttag, F-skatt &amp; insättningar (Kontoklass 2)</h2>
+          </div>
+          <div class="table-wrap" id="hb-withdrawals-history-wrap"></div>
+        </div>
+
+        <div class="card" id="payroll-card">
+          <div class="card-header">
+            <h2 class="card-title" id="payroll-card-title">Lönekalkylator &amp; Lönespec (anställd personal)</h2>
+          </div>
+          <div style="background:var(--surface-muted); border:1px solid var(--border); border-radius:8px; padding:9px 12px; margin-bottom:12px; font-size:12.5px;">
+            <strong>Transportavtalet (åkeri/chaufförer) – OB &amp; övertid:</strong>
+            Enkelt OB (mån–fre 00–06 &amp; 18–24, midsommar-/jul-/nyårsafton 00–12) <strong>38,39 kr/h</strong> ·
+            Kvalificerat OB (fre 21–24, lör, sön &amp; helgdag 00–24, aftnar 12–24) <strong>76,78 kr/h</strong> ·
+            Övertid utöver <strong>40 h/vecka</strong>: timlön + <strong>50 %</strong> (kompensationsledighet minst 1,5 h/övertidstimme).
+            Satserna gäller från 2026-04-01 och kan ändras nedan. Fyll i timlön och ange samma namn som den anställde i Personal
+            så räknas lönen automatiskt ut från passen i löneperioden (annars används bruttolönen manuellt).
+            <strong>Timanställda</strong> (Anställningsform i Personal) får timlön × arbetade timmar – OB och övertid bara om kryssrutan för det är ikryssad.
+            <strong>Semesterersättning</strong> räknas med 12 % av intjänad lön (grundlön + OB + övertid): timanställda får den
+            <strong>utbetald varje månad</strong>, medan tillsvidareanställda <strong>sparar</strong> den som semesterlöneskuld (2920) tills semester tas ut.
+          </div>
+          <form id="payroll-form" class="form-grid">
+            <div class="form-group">
+              <label for="pay-employee-pick">Välj anställd (fyller i uppgifterna)</label>
+              <select id="pay-employee-pick">
+                <option value="">— Välj ur Personal —</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="pay-name">Anställds namn</label>
+              <input type="text" id="pay-name" placeholder="Förnamn Efternamn">
+            </div>
+            <div class="form-group">
+              <label for="pay-period">Löneperiod</label>
+              <input type="text" id="pay-period" placeholder="2026-12">
+            </div>
+            <div class="form-group">
+              <label for="pay-wage">Timlön (kr/h)</label>
+              <input type="number" id="pay-wage" value="" min="0" step="0.01" placeholder="t.ex. 200">
+            </div>
+            <div class="form-group">
+              <label for="pay-tax-pct">Preliminärskatt (%)</label>
+              <input type="number" id="pay-tax-pct" value="30" min="0" max="60" step="0.5">
+            </div>
+            <div class="form-group">
+              <label for="pay-weekly-hours">Veckoarbetstid för övertid (h)</label>
+              <input type="number" id="pay-weekly-hours" value="40" min="0" step="0.5">
+            </div>
+            <div class="form-group">
+              <label for="pay-ob-simple">Enkelt OB (kr/h)</label>
+              <input type="number" id="pay-ob-simple" value="38.39" min="0" step="0.01">
+            </div>
+            <div class="form-group">
+              <label for="pay-ob-qualified">Kvalificerat OB (kr/h)</label>
+              <input type="number" id="pay-ob-qualified" value="76.78" min="0" step="0.01">
+            </div>
+            <div class="form-group">
+              <label for="pay-ot-percent">Övertidstillägg (%)</label>
+              <input type="number" id="pay-ot-percent" value="50" min="0" step="1">
+            </div>
+            <div class="form-group">
+              <label for="pay-vacation-pct">Semesterersättning (%)</label>
+              <input type="number" id="pay-vacation-pct" value="12" min="0" max="100" step="0.1" title="12 % enligt semesterlagen. Timanställda får den utbetald varje månad, tillsvidareanställda sparar den som semesterlöneskuld.">
+            </div>
+            <div class="form-group">
+              <label for="pay-gross">Bruttolön (kr – manuellt utan pass)</label>
+              <input type="number" id="pay-gross" value="32000" min="0" step="100">
+            </div>
+            <div class="form-group" style="grid-column: 1 / -1;" id="payroll-summary"></div>
+            <div style="grid-column: 1 / -1; display:flex; gap:8px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-sm" id="btn-book-payroll">📒 Bokför lön (7010 / 7510)</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-print-payslip">🖨️ Skriv ut lönespec (PDF)</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-export-payslip-app" title="Skickar lönespecen som fil till personalens mapp (om mapp är kopplad) och laddar ner den – den anställde ser den read-only i personalappens Lön-flik">📲 Exportera lönespec till personalappen</button>
+            </div>
+          </form>
+
+          <div id="hourly-payroll-wrap" style="margin-top:18px; border-top:1px solid var(--border); padding-top:14px; display:none;">
+            <h3 style="margin:0 0 8px; font-size:14.5px;">Timanställda – beräknad lön för perioden</h3>
+            <div id="hourly-payroll-body"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. INSTÄLLNINGAR & BACKUP -->
+      <section id="view-settings" class="view">
+        <div class="page-header">
+          <div>
+            <h1>Inställningar — Företag &amp; Backup</h1>
+            <p>Välj företagsform (HB, EF eller AB) och fyll i uppgifter för PDF-fakturor, SIE4 och skatteberäkning.</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Bolagsuppgifter &amp; Företagsform</h2></div>
+          <form id="company-form" class="form-grid">
+            <div class="form-group">
+              <label for="set-company-form">Företagsform</label>
+              <select id="set-company-form">
+                <option value="HB">Handelsbolag (HB)</option>
+                <option value="EF">Enskild firma (EF)</option>
+                <option value="AB">Aktiebolag (AB)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="set-industry">Bransch (styr BAS-kontoplanen)</label>
+              <select id="set-industry">
+                <option value="transport">Åkeri, Transport &amp; Logistik</option>
+                <option value="bygg">Bygg &amp; Hantverk (ROT)</option>
+                <option value="konsult">Konsult, IT &amp; Tjänster</option>
+                <option value="handel">Handel, E-handel &amp; Butik</option>
+                <option value="restaurang">Restaurang, Café &amp; Livsmedel</option>
+                <option value="allman">Allmän / Blandad verksamhet</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="set-has-employees">Anställd personal</label>
+              <select id="set-has-employees">
+                <option value="yes">Ja — visa personalmappar, körkalender &amp; lön</option>
+                <option value="no">Nej — drivs utan anställda</option>
+              </select>
+            </div>
+            <div class="form-group"><label>Bolagsnamn</label><input type="text" id="set-name" placeholder="Exempel Transport HB"></div>
+            <div class="form-group"><label>Organisationsnummer</label><input type="text" id="set-orgnr" placeholder="969700-1234"></div>
+            <div class="form-group"><label>Momsreg.nr (VAT)</label><input type="text" id="set-vatnr" placeholder="SE969700123401"></div>
+            <div class="form-group"><label>Bankgiro / Plusgiro</label><input type="text" id="set-bg" placeholder="BG 123-4567"></div>
+            <div class="form-group"><label>Swish (valfritt)</label><input type="text" id="set-swish" placeholder="123 456 78 90"></div>
+            <div class="form-group"><label>E-post</label><input type="email" id="set-email" placeholder="ekonomi@bolaget.se"></div>
+            <div class="form-group"><label>Adress</label><input type="text" id="set-address" placeholder="Gatuadress 1"></div>
+            <div class="form-group"><label>Postnr &amp; Ort</label><input type="text" id="set-zipcity" placeholder="123 45 Staden"></div>
+            <div class="form-group set-partner-1"><label id="lbl-p1-name">Delägare 1 (namn)</label><input type="text" id="set-p1-name" placeholder="Delägare 1"></div>
+            <div class="form-group set-partner-1 set-partner-hb"><label>Delägare 1 (andel %)</label><input type="number" id="set-p1-share" min="0" max="100" value="50"></div>
+            <div class="form-group set-partner-hb"><label>Delägare 2 (namn)</label><input type="text" id="set-p2-name" placeholder="Delägare 2"></div>
+            <div class="form-group set-partner-hb"><label>Delägare 2 (andel %)</label><input type="number" id="set-p2-share" min="0" max="100" value="50"></div>
+            <div style="grid-column: 1 / -1;">
+              <button type="submit" class="btn btn-primary">Spara inställningar</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card" id="company-folder-card">
+          <div class="card-header"><h2 class="card-title">📁 Företagsmapp (hela verksamheten)</h2></div>
+          <p style="margin-top:0; color:var(--text-muted); font-size:13px;">
+            Koppla eller skapa en gemensam mapp för hela företaget (t.ex. i Google Drive via Drive i datorn eller i en lokal mapp).
+            Programmet skapar och arbetar mot undermapparna <code>Personal/</code>, <code>Kunder/</code>, <code>Fakturor/</code>, <code>Bokforing/</code>, <code>Backuper/</code> och <code>Tidrapporter/</code>.
+          </p>
+          <div id="company-folder-status" class="notice notice-info" style="margin-bottom:12px;"></div>
+          <div class="form-group" style="max-width:360px; margin-bottom:12px;">
+            <label for="company-folder-new-name">Namn på ny företagsmapp (valfritt – används av &quot;Skapa ny företagsmapp&quot;)</label>
+            <input type="text" id="company-folder-new-name" placeholder="T.ex. Ditt Foretag AB">
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-company-folder-link">📁 Koppla / byt företagsmapp</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-company-folder-create">✨ Skapa ny företagsmapp</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-company-folder-ensure" style="display:none;">🗂️ Skapa/kontrollera undermappar</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-company-folder-backup" style="display:none;">💾 Spara backup i Backuper/</button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-company-folder-disconnect" style="display:none;">Koppla från</button>
+          </div>
+          <div class="local-dir-hint" style="margin-top:10px;">
+            Kräver Chrome, Chromium, Edge eller Brave på datorn för att skapa och skriva filer i mappen. Om Google Drive är monterad på datorn synkas mappen automatiskt.
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><h2 class="card-title">Backup av hela ekonomisystemet</h2></div>
+          <p style="margin-top:0; color:var(--text-muted); font-size:13px;">
+            All data sparas lokalt i din webbläsare. Exportera regelbundet en JSON-backup för säker lagring.
+          </p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" id="btn-backup-export">💾 Ladda ner ekonomibackup (.json)</button>
+            <button class="btn btn-secondary btn-sm" id="btn-backup-import">📂 Läs in ekonomibackup</button>
+            <input type="file" id="backup-import-input" accept=".json" style="display:none;">
+            <button class="btn btn-danger btn-sm" id="btn-reset-all">🗑️ Rensa allt &amp; nollställ programmet</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL: NY FAKTURA -->
+  <!-- MODAL: KUND & PRISLISTA -->
+  <dialog id="customer-modal">
+    <form id="customer-form">
+      <div class="card-header">
+        <h3 style="margin:0;" id="customer-modal-title">Ny kund</h3>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-customer-modal">✕</button>
+      </div>
+      <input type="hidden" id="cust-id">
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div class="form-group">
+          <label for="cust-name">Kundnamn *</label>
+          <input type="text" id="cust-name" required placeholder="Företagets namn">
+        </div>
+        <div class="form-group">
+          <label for="cust-rate">Ordinarie timpris (kr/h)</label>
+          <input type="number" id="cust-rate" step="any" min="0" placeholder="t.ex. 481">
+        </div>
+        <div class="form-group">
+          <label for="cust-orgnr">Org.nr</label>
+          <input type="text" id="cust-orgnr" placeholder="XXXXXX-XXXX">
+        </div>
+        <div class="form-group">
+          <label for="cust-email">E-post</label>
+          <input type="email" id="cust-email" placeholder="faktura@kund.se">
+        </div>
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label for="cust-address">Adress</label>
+          <input type="text" id="cust-address" placeholder="Gata, postnummer ort">
+        </div>
+      </div>
+
+      <div class="price-box">
+        <label class="price-toggle" for="cust-ob-enabled">
+          <input type="checkbox" id="cust-ob-enabled">
+          OB-beräkning (vardags-OB kväll/natt)
+        </label>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="cust-ob-start">OB start</label>
+            <input type="time" id="cust-ob-start" value="18:00">
+          </div>
+          <div class="form-group">
+            <label for="cust-ob-end">OB slut</label>
+            <input type="time" id="cust-ob-end" value="06:00">
+          </div>
+          <div class="form-group">
+            <label for="cust-ob-type">Pristyp</label>
+            <select id="cust-ob-type">
+              <option value="multiplier">Multiplikator (t.ex. 1,5× timpriset)</option>
+              <option value="addon">Fast tillägg (t.ex. +250 kr/h)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="cust-ob-value" id="cust-ob-value-label">OB-faktor (× timpriset)</label>
+            <input type="number" id="cust-ob-value" step="0.1" min="0" placeholder="1.5">
+          </div>
+        </div>
+        <label class="price-toggle" for="cust-ob-weekend-enabled">
+          <input type="checkbox" id="cust-ob-weekend-enabled">
+          Egen taxa på helg / helgdag
+        </label>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="cust-ob-weekend-friday-start">Start fredag / dag före helgdag</label>
+            <input type="time" id="cust-ob-weekend-friday-start" value="21:00">
+          </div>
+          <div class="form-group">
+            <label for="cust-ob-weekend-sunday-end">Slut natt mot måndag / vardag</label>
+            <input type="time" id="cust-ob-weekend-sunday-end" value="24:00">
+          </div>
+          <div class="form-group" style="grid-column: 1 / -1;">
+            <label for="cust-ob-weekend-allday" style="display:flex; align-items:center; gap:8px; margin:0; font-weight:500;">
+              <input type="checkbox" id="cust-ob-weekend-allday" checked style="width:auto; margin:0;">
+              Gäller hela dygnet lördag–söndag / helgdag
+            </label>
+          </div>
+          <div class="form-group">
+            <label for="cust-ob-weekend-start">Helg-OB start</label>
+            <input type="time" id="cust-ob-weekend-start" value="00:00">
+          </div>
+          <div class="form-group">
+            <label for="cust-ob-weekend-end">Helg-OB slut</label>
+            <input type="time" id="cust-ob-weekend-end" value="23:59">
+          </div>
+          <div class="form-group">
+            <label for="cust-ob-weekend-type">Pristyp helg</label>
+            <select id="cust-ob-weekend-type">
+              <option value="multiplier">Multiplikator (t.ex. 2,0× timpriset)</option>
+              <option value="addon">Fast tillägg (t.ex. +400 kr/h)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="cust-ob-weekend-value" id="cust-ob-weekend-value-label">Helg-OB-faktor (× timpriset)</label>
+            <input type="number" id="cust-ob-weekend-value" step="0.1" min="0" placeholder="2.0">
+          </div>
+        </div>
+      </div>
+
+      <div class="price-box">
+        <label class="price-toggle" for="cust-ot-enabled">
+          <input type="checkbox" id="cust-ot-enabled">
+          Övertid (månadsövertid)
+        </label>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="cust-ot-cap">Månadstak ordinarie tid (h)</label>
+            <input type="number" id="cust-ot-cap" step="1" min="0" value="160">
+          </div>
+          <div class="form-group">
+            <label for="cust-ot-type">Ersättningstyp</label>
+            <select id="cust-ot-type">
+              <option value="multiplier">Multiplikator (t.ex. 1,5× / 2,0×)</option>
+              <option value="addon">Fast kr/h tillägg (+60 / +120 kr)</option>
+              <option value="fixed_rate">Fast timlön på övertid (t.ex. 350 kr/h)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="cust-ot-simple" id="cust-ot-simple-label">Övertidsfaktor (× timpriset)</label>
+            <input type="number" id="cust-ot-simple" step="0.1" min="0" value="1.5">
+          </div>
+          <div class="form-group">
+            <label for="cust-ot-qual" id="cust-ot-qual-label">Kvalificerad övertidsfaktor (× timpriset)</label>
+            <input type="number" id="cust-ot-qual" step="0.1" min="0" value="2.0">
+          </div>
+        </div>
+      </div>
+
+      <div class="form-group" style="margin-bottom:12px;">
+        <label for="cust-notes">Anteckningar / projektinfo</label>
+        <textarea id="cust-notes" rows="2" placeholder="Faktureringsrutiner, projektnummer..."></textarea>
+      </div>
+
+      <div id="cust-price-preview" style="margin-bottom:14px;"></div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-danger btn-sm" id="btn-delete-customer" style="display:none;">🗑️ Ta bort</button>
+        <div style="display:flex; gap:8px; margin-left:auto;">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-customer">Avbryt</button>
+          <button type="submit" class="btn btn-primary">Spara kund</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="invoice-modal">
+    <form id="invoice-form">
+      <div class="card-header">
+        <h3 style="margin:0;">Skapa kundfaktura</h3>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-invoice-modal">✕</button>
+      </div>
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div class="form-group">
+          <label>Kundnamn *</label>
+          <input type="text" id="inv-customer" list="inv-customer-list" required placeholder="Kund AB">
+          <datalist id="inv-customer-list"></datalist>
+        </div>
+        <div class="form-group">
+          <label>Kundens adress / org.nr</label>
+          <input type="text" id="inv-customer-addr" placeholder="Adress, org.nr">
+        </div>
+        <div class="form-group">
+          <label>Fakturadatum *</label>
+          <input type="date" id="inv-date" required>
+        </div>
+        <div class="form-group">
+          <label>Betalningsvillkor (dagar)</label>
+          <input type="number" id="inv-terms" value="30" min="0" max="120">
+        </div>
+        <div class="form-group">
+          <label>Moms (%)</label>
+          <select id="inv-vat">
+            <option value="25">25% (Standard tjänster/transport)</option>
+            <option value="12">12%</option>
+            <option value="6">6%</option>
+            <option value="0">0% (Momsfri)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Er referens</label>
+          <input type="text" id="inv-ref" placeholder="Ordernr / Kontaktperson">
+        </div>
+      </div>
+
+      <div style="margin-bottom:10px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <strong style="font-size:13px;">Fakturarader</strong>
+          <button type="button" class="btn btn-secondary btn-sm" id="btn-add-inv-row">+ Lägg till rad</button>
+        </div>
+        <div id="inv-rows-container" style="display:flex; flex-direction:column; gap:6px;"></div>
+      </div>
+
+      <div id="inv-modal-totals" style="text-align:right; font-weight:600; margin:12px 0; font-size:14px;"></div>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-secondary" id="btn-cancel-invoice">Avbryt</button>
+        <button type="submit" class="btn btn-primary">Skapa &amp; bokför kundfordran</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: NY VERIFIKATION -->
+  <dialog id="voucher-modal">
+    <form id="voucher-form">
+      <div class="card-header">
+        <h3 style="margin:0;">Ny manuell verifikation</h3>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-voucher-modal">✕</button>
+      </div>
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div class="form-group">
+          <label>Datum *</label>
+          <input type="date" id="v-date" required>
+        </div>
+        <div class="form-group" style="grid-column: span 2;">
+          <label>Beskrivning *</label>
+          <input type="text" id="v-desc" required placeholder="t.ex. Inköp diesel, bankavgift">
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+        <strong style="font-size:13px;">Konteringsrader (Debet = Kredit)</strong>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-add-v-row">+ Lägg till rad</button>
+      </div>
+      <div id="v-rows-container" style="display:flex; flex-direction:column; gap:6px; margin-bottom:10px;"></div>
+      <div id="v-balance-msg" style="font-size:13px; font-weight:600; margin-bottom:12px;"></div>
+
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-secondary" id="btn-cancel-voucher">Avbryt</button>
+        <button type="submit" class="btn btn-primary">Spara verifikation</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: LÄGG TILL / REDIGERA ANSTÄLLD -->
+  <dialog id="employee-modal">
+    <form id="employee-form">
+      <div class="card-header">
+        <h3 style="margin:0;" id="employee-modal-title">Lägg till anställd</h3>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-employee-modal">✕</button>
+      </div>
+      <input type="hidden" id="emp-id">
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div class="form-group">
+          <label for="emp-name">Namn *</label>
+          <input type="text" id="emp-name" required placeholder="Anna Berg">
+        </div>
+        <div class="form-group">
+          <label for="emp-role">Roll / Behörighet</label>
+          <input type="text" id="emp-role" placeholder="t.ex. Chaufför CE">
+        </div>
+        <div class="form-group">
+          <label for="emp-employment-type">Anställningsform</label>
+          <select id="emp-employment-type">
+            <option value="monthly">Tillsvidare / månadslön (OB &amp; övertid enligt avtal)</option>
+            <option value="hourly">Timanställd (lön per arbetad timme)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="emp-folder">Mappnamn (skapas automatiskt)</label>
+          <input type="text" id="emp-folder" placeholder="Personal/Anna_Berg">
+        </div>
+        <div class="form-group">
+          <label for="emp-wage">Timlön (kr/h)</label>
+          <input type="number" id="emp-wage" value="210" min="0" step="1">
+        </div>
+        <div class="form-group">
+          <label for="emp-tax">Skattetabell / %</label>
+          <input type="number" id="emp-tax" value="30" min="0" max="60" step="0.5">
+        </div>
+        <div class="form-group">
+          <label for="emp-color">Kalenderfärg</label>
+          <input type="color" id="emp-color" value="#1d4ed8" style="height:38px; padding:2px 4px;">
+        </div>
+        <div class="form-group">
+          <label for="emp-email">E-post</label>
+          <input type="email" id="emp-email" placeholder="namn@bolaget.se">
+        </div>
+        <div class="form-group">
+          <label for="emp-phone">Telefon</label>
+          <input type="text" id="emp-phone" placeholder="070-123 45 67">
+        </div>
+        <div class="form-group" id="emp-ob-wrap" style="grid-column: 1 / -1; display: none;">
+          <label style="display:flex; gap:8px; align-items:center; font-weight:600; cursor:pointer; margin:0;">
+            <input type="checkbox" id="emp-ob-overtime">
+            OB &amp; övertid enligt Transportavtalet för timanställda
+          </label>
+          <div style="font-size:12px; color:var(--text-muted); margin-top:2px;">
+            Avmarkerad: timanställda får bara timlön för arbetade timmar (timmar × timlön, ingen OB eller övertid).
+            Markerad: OB och övertid räknas som för övriga anställda.
+          </div>
+        </div>
+      </div>
+      <div style="display:flex; justify-content:flex-end; gap:8px;">
+        <button type="button" class="btn btn-secondary" id="btn-cancel-employee">Avbryt</button>
+        <button type="submit" class="btn btn-primary">Spara anställd &amp; skapa mapp</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- MODAL: LÄGG IN / REDIGERA PASS I KALENDERN -->
+  <dialog id="emp-shift-modal">
+    <form id="emp-shift-form">
+      <div class="card-header">
+        <h3 style="margin:0;" id="emp-shift-modal-title">Pass i kalendern</h3>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-close-shift-modal">✕</button>
+      </div>
+      <input type="hidden" id="es-id">
+      <div id="es-rest-warning" class="notice notice-warn" style="display:none;"></div>
+      <div id="es-existing-list" style="margin-bottom:12px;"></div>
+
+      <div class="form-grid" style="margin-bottom:12px;">
+        <div class="form-group">
+          <label for="es-emp">Anställd *</label>
+          <select id="es-emp" required></select>
+        </div>
+        <div class="form-group">
+          <label for="es-date">Datum *</label>
+          <input type="date" id="es-date" required>
+        </div>
+        <div class="form-group">
+          <label for="es-status">Typ av dag</label>
+          <select id="es-status">
+            <option value="work">Arbetspass</option>
+            <option value="off">Ledig / Vilodag</option>
+            <option value="sick">Sjuk</option>
+            <option value="vacation">Semester</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="es-source">Status</label>
+          <select id="es-source">
+            <option value="planned">Planerat / inlagt pass</option>
+            <option value="imported">Kört pass (rapporterat)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="es-start">Starttid</label>
+          <input type="time" id="es-start" value="07:00">
+        </div>
+        <div class="form-group">
+          <label for="es-end">Sluttid</label>
+          <input type="time" id="es-end" value="16:00">
+        </div>
+        <div class="form-group">
+          <label for="es-break">Rast (min)</label>
+          <input type="number" id="es-break" value="30" min="0" max="240" step="5">
+        </div>
+        <div class="form-group">
+          <label for="es-customer">Kund / Uppdragsgivare</label>
+          <input type="text" id="es-customer" placeholder="t.ex. Nordlogistik AB">
+        </div>
+        <div class="form-group">
+          <label for="es-project">Projekt / Runda</label>
+          <input type="text" id="es-project" placeholder="t.ex. Fjärrkörning">
+        </div>
+        <div class="form-group" style="grid-column: 1 / -1;">
+          <label for="es-note">Anteckning</label>
+          <input type="text" id="es-note" placeholder="Instruktioner eller kommentar till chauffören">
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="btn btn-danger btn-sm" id="btn-delete-emp-shift" style="display:none;">🗑️ Ta bort pass</button>
+        <div style="display:flex; gap:8px; margin-left:auto;">
+          <button type="button" class="btn btn-secondary" id="btn-cancel-shift">Avbryt</button>
+          <button type="submit" class="btn btn-primary">Spara pass</button>
+        </div>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="print-area"></div>
+  <div id="toast"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
