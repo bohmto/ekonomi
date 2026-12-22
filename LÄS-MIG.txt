@@ -1,0 +1,83 @@
+Tidsrapport Ekonomi – testpaket
+================================
+
+Snabbtest (rekommenderat):
+  Dubbelklicka på Ekonomi-test.html – hela appen ligger i en enda fil och
+  fungerar offline direkt i Chrome, Edge, Firefox eller Safari.
+
+Nyheter i denna version:
+  * "Koppla lokal mapp" öppnar filväljaren i samma mapp som förra gången (t.ex.
+    din Google Drive-mapp) i stället för i hemkatalogen. Välj Drive-mappen en
+    gång, sedan kommer appen ihåg den. Är Google Drive monterad på datorn (t.ex.
+    med gnome-online-accounts + gvfs-google eller rclone mount) visas den i
+    filhanterarens sidopanel. En tipsrad i personalvyn förklarar detta.
+  * Läs mapp via filhanteraren: i den anställdas mapp finns knappen
+    "📂 Läs mapp via filhanteraren". Den öppnar datorns filhanterare (via
+    webbläsaren) så att du kan välja den anställdas mapp, eller mappen ovanför
+    (t.ex. Personal), och läsa in tidrapporterna (.json) därifrån. Fungerar i
+    alla webbläsare – även Firefox – men kan bara läsa filer. För att skapa
+    mappar och skriva lönespecar till dem krävs "📁 Koppla lokal mapp", som
+    finns i Chrome, Chromium, Edge och Brave på datorn (på Linux visas
+    systemets filhanterare via xdg-desktop-portal).
+  * Kunder & prislistor: ny flik i sidomenyn med kundregistret – timpris, OB-
+    och övertidspriser räknade till kronor per timme, samt kontaktuppgifter och
+    anteckningar. Kunder följer med från Tidsrapport-importen, och du kan lägga
+    upp, redigera och ta bort kunder här. Knappen "Exportera
+    personalinställningar till personalappen" skapar filen
+    personalinstallningar_<företag>.json med företagets uppgifter och kundlistan
+    inklusive OB- och övertidspriser – den anställda läser in den i personalappen
+    under Inställningar. Inga pass, utlägg eller löneuppgifter följer med.
+  * Semesterersättning (12 % enligt semesterlagen, procentsatsen går att ändra
+    i lönepanelen): räknas på intjänad lön (grundlön + OB + övertid).
+    Timanställda får den utbetald månadsvis tillsammans med lönen – den läggs
+    på bruttolönen, beskattas och bokförs på 7082. Tillsvidareanställda sparar
+    den i stället som semesterlöneskuld: 7090 / 2920 för själva
+    semesterersättningen och 7519 / 2941 för arbetsgivaravgiften, utan att
+    bruttolönen ändras. Semesterersättningen syns i löneöversikten,
+    timlistan, årssammanställningen, lönespecifikationen och lönespecen till
+    personalappen, och i Personal ser du hur mycket som sparats.
+  * Timanställda: i Personal väljer du Anställningsform per anställd –
+    "Timanställd (lön per arbetad timme)" eller "Tillsvidare / månadslön".
+    Timanställda räknas automatiskt i lönepanelen som arbetade timmar × timlön
+    (ingen OB och ingen övertid), såvida du inte kryssar i "OB & övertid enligt
+    Transportavtalet för timanställda". Lönebeskedet och löneverifikationen får
+    då en enda grundlönerad på 7010 ("timanställd, timlön").
+  * Väljare och timlista i lönepanelen: välj en anställd ur Personal i listrutan
+    "Välj anställd" (eller klicka "Välj" i tabellen "Timanställda – beräknad lön
+    för perioden") så fylls namn, timlön, skatt och löneberäkning i automatiskt.
+    Anställda i Personal har en märkning "⏱️ Timanställd" eller "Tillsvidare".
+  * GnuCash utan dubbletter: kryssrutan "Exportera bara nya verifikationer"
+    (på som standard) gör att redan exporterade och oförändrade verifikationer
+    hoppas över nästa gång du exporterar CSV eller QIF. Statusraden visar hur
+    många som exporterats och hur många nya som finns. "Nollställ
+    exporteringshistorik" börjar om från noll (och "Exportera alla" med
+    kryssrutan av gör en full export igen).
+  * Lönespec till personalappen: i lönepanelen finns nu knappen
+    "📲 Exportera lönespec till personalappen". Den laddar ner en fil
+    (lonespec-<namn>-<period>.json) och sparar samtidigt en kopia i den
+    anställdes mapp om en mapp är kopplad (t.ex. Google Drive via Drive i
+    datorn). Den anställde läser in filen under fliken "Lön" i personalappen
+    och ser lön, OB, övertid, skatt och nettolön – read-only, utan att kunna
+    ändra något. En ny fil för samma period ersätter den gamla.
+  * Delad Google Drive-mapp: koppla en Google Drive-mapp (via Drive i datorn)
+    eller annan mapp på datorn under Anställda → "📁 Koppla lokal mapp".
+    Mappkopplingen sparas i webbläsaren mellan gånger – klicka
+    "📁 Återaktivera mapp" för att tillåta åtkomst igen. Lönespec-filer i
+    personalens mappar hoppas automatiskt över när tidrapporter läses in.
+  * Företagets egen OB (utdebiterad OB till kunder) räknas med kundernas
+    egna OB- och övertidspriser från Tidsrapport.
+  * OB & övertid enligt Transportavtalet för chaufförer i lönepanelen.
+  * Lönespecifikation och bokfört lönebesked specificerar OB (enkelt/kvalificerat
+    timmar & kronor) och övertid på egna 7010-rader.
+  * Årssammanställning med lön/OB/övertid samt företagets OB per typ och kund.
+  * GnuCash-export: företagsuppgifterna följer med i Notes-kolumnen.
+  * "🗑️ Rensa allt & börja om" längst ner i sidomenyn nollställer allt.
+
+Källkod / lokal server:
+  Mappen ekonomi/ innehåller samma app uppdelad i HTML, CSS och JS-moduler.
+  Öppna den via en enkel lokal server i mappen ekonomi/:
+      python3 -m http.server 8080
+  och gå till http://localhost:8080 i webbläsaren.
+
+Alla uppgifter sparas lokalt i webbläsaren (localStorage) – inget skickas
+till någon server. Ta backup via Inställningar & Backup.
